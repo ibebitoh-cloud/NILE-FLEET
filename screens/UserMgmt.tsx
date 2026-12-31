@@ -6,6 +6,7 @@ import { LanguageContext, ThemeContext } from '../App';
 import { translateEntity } from '../translations';
 import { runThinkingAudit } from '../services/aiService';
 import { createRealAccount } from '../services/authService';
+import { checkPassword, generatePassword, issueText } from '../services/passwordPolicy';
 import { AVATARS } from '../constants';
 
 const ALL_SYSTEM_SCREENS = [
@@ -124,6 +125,7 @@ const UserMgmt: React.FC = () => {
   const [isThinking, setIsThinking] = useState(false);
   const [authAdvice, setAuthAdvice] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const passwordIssues = editingUser && !editingUser.id ? checkPassword(editingUser.password || '', editingUser.email || '') : [];
 
   const [activeTab, setActiveTab] = useState<'HYGIENE' | 'ISOLATION' | 'ROTATION' | 'GEOFENCE'>('HYGIENE');
 
@@ -157,7 +159,7 @@ const UserMgmt: React.FC = () => {
       name: '',
       email: '',
       role: UserRole.MANAGER,
-      password: Math.random().toString(36).slice(-8) + 'A1!',
+      password: generatePassword(),
       assignedPorts: [Location.ALEX, Location.DAM],
       allowedScreens: ['dashboard', 'master-view', 'operations', 'stock', 'reservations', 'customers', 'customer-prices', 'booking-invoices', 'financials',  'intelligence', 'reports', 'notifications', 'system-log', 'support', 'user-settings'],
       permissions: {
@@ -253,6 +255,10 @@ const UserMgmt: React.FC = () => {
       // New account: create a REAL login via the secure server-side function
       if (!editingUser.email || !editingUser.password) {
         alert(lang === 'ar' ? 'البريد الإلكتروني وكلمة المرور مطلوبان' : 'Email and password are required');
+        return;
+      }
+      if (passwordIssues.length) {
+        alert((lang === 'ar' ? 'كلمة المرور ضعيفة. مطلوب: ' : 'The password is too weak. Needs: ') + passwordIssues.map(i => issueText(i, lang)).join(', '));
         return;
       }
       const { userId, error } = await createRealAccount(editingUser.email, editingUser.password, {
@@ -551,7 +557,7 @@ const UserMgmt: React.FC = () => {
                           </span>
                         ) : (
                           <div className="px-3 py-1 bg-slate-900 text-[#C2A378] rounded-xl font-mono font-black text-[9px] tracking-widest shadow-inner">
-                             {u.password || '••••••••'}
+                             ••••••••
                           </div>
                         )}
                         {u.mfaEnabled && (
@@ -882,11 +888,16 @@ const UserMgmt: React.FC = () => {
 
                     <div className="p-5 bg-slate-50 dark:bg-slate-800/80 rounded-3xl border border-slate-200 dark:border-slate-700 space-y-4">
                       <h4 className="text-xs font-black uppercase tracking-wider text-[#C2A378]">{lang === 'ar' ? 'بيانات الدخول' : 'Authentication Credentials'}</h4>
+                      {editingUser.id ? (
+                        <p className="text-xs font-semibold leading-6 text-slate-500 dark:text-slate-300">{lang === 'ar'
+                          ? 'كلمات المرور مشفرة ولا يمكن عرضها أو تعديلها من هنا. يغيّر المستخدم كلمة مروره بنفسه من زر «تغيير كلمة المرور».'
+                          : 'Passwords are encrypted and cannot be shown or edited here. The user changes their own with the "Change password" button.'}</p>
+                      ) : (<>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <label className={labelClass}>{lang === 'ar' ? 'كلمة مرور البوابة' : 'Portal Password'}</label>
                           <div className="relative">
-                            <input type={showPassword ? "text" : "password"} className={inputClass} value={editingUser.password || ''} onChange={e => setEditingUser({...editingUser, password: e.target.value})} />
+                            <input type={showPassword ? "text" : "password"} className={inputClass} autoComplete="new-password" dir="ltr" value={editingUser.password || ''} onChange={e => setEditingUser({...editingUser, password: e.target.value})} />
                             <div className="absolute right-2 top-2 flex items-center gap-1">
                               <button type="button" onClick={() => setShowPassword(!showPassword)} className="px-2 py-1 text-xs text-slate-400 font-bold uppercase">
                                 {showPassword ? (lang === 'ar' ? 'إخفاء' : 'Hide') : (lang === 'ar' ? 'إظهار' : 'Show')}
@@ -895,6 +906,13 @@ const UserMgmt: React.FC = () => {
                           </div>
                         </div>
                       </div>
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+                          <button type="button" onClick={() => { setEditingUser({ ...editingUser, password: generatePassword() }); setShowPassword(true); }} className="rounded-xl border border-[#C2A378] px-3 py-2 font-black text-[#8a6a3a] dark:text-[#e3c99f]">{lang === 'ar' ? 'توليد كلمة قوية' : 'Generate strong password'}</button>
+                          {passwordIssues.length > 0
+                            ? <span className="text-red-700 dark:text-red-300">{lang === 'ar' ? 'مطلوب: ' : 'Needs: '}{passwordIssues.map(i => issueText(i, lang)).join(' · ')}</span>
+                            : <span className="text-emerald-700 dark:text-emerald-300">✓ {lang === 'ar' ? 'كلمة مرور قوية' : 'Strong password'}</span>}
+                        </div>
+                      </>)}
                     </div>
                   </div>
                 )}

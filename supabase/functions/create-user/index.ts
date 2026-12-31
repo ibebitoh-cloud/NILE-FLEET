@@ -16,6 +16,17 @@ function cleanDate(v: unknown): string | null { const s=String(v??"").trim(); re
 function boolValue(v: unknown, fallback=false): boolean { if(typeof v==="boolean") return v; if(typeof v==="string") return v.toLowerCase()==="true"; return v==null?fallback:Boolean(v); }
 function json(data: unknown,status=200){ return new Response(JSON.stringify(data),{status,headers:{...corsHeaders,"Content-Type":"application/json"}}); }
 
+// Keep in step with services/passwordPolicy.ts (the browser copy of this rule).
+const COMMON=["password","passw0rd","qwerty","azerty","letmein","welcome","admin","nilefleet","12345","54321","11111","00000","abc123","iloveyou"];
+function passwordError(password: string,email: string): string | null {
+  const lower=password.toLowerCase(); const name=email.split("@")[0];
+  if([...password].length<10) return "Password must be at least 10 characters";
+  if(new TextEncoder().encode(password).length>72) return "Password is too long";
+  if(!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)) return "Password needs a small letter, a capital letter and a number";
+  if(COMMON.some(w=>lower.includes(w))||/(.)\1{3,}/.test(lower)||(name.length>=4&&lower.includes(name))) return "Password is too easy to guess";
+  return null;
+}
+
 Deno.serve(async(req)=>{
   if(req.method==="OPTIONS") return new Response("ok",{status:200,headers:corsHeaders});
   if(req.method!=="POST") return json({ok:false,error:"Method not allowed"},405);
@@ -37,7 +48,8 @@ Deno.serve(async(req)=>{
     const password=String(body?.password??"");
     const input=body?.profile&&typeof body.profile==="object"?body.profile:{};
     if(!email||!email.includes("@")) return json({ok:false,error:"Valid email required"},400);
-    if(password.length<8) return json({ok:false,error:"Password must be at least 8 characters"},400);
+    const weak=passwordError(password,email);
+    if(weak) return json({ok:false,error:weak},400);
 
     const requestedRole=String(input.role??"VIEWER").trim().toUpperCase();
     if(!VALID_ROLES.has(requestedRole)) return json({ok:false,error:"Invalid user role: "+requestedRole},400);

@@ -1330,7 +1330,6 @@ class SupabaseDB {
       isServiceAccount: updates.isServiceAccount,
       apiKeys: updates.apiKeys,
       lastRotationDate: updates.lastRotationDate,
-      passwordHistory: updates.passwordHistory,
     };
     Object.keys(profileUpdates).forEach(key => {
       if (profileUpdates[key] === undefined) delete profileUpdates[key];

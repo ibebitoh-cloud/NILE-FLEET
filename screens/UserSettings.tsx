@@ -6,6 +6,7 @@ import { db } from '../services/supabaseDb';
 import { LanguageContext, ThemeContext } from '../App';
 import { translations, translateEntity, discoveryQueue, dynamicTranslations, registerDynamicTranslation, deleteDynamicTranslation, scanForUntranslated } from '../translations';
 import { AVATARS } from '../constants';
+import { OPEN_CHANGE_PASSWORD } from '../components/ChangePassword';
 import SignaturePad from '../components/SignaturePad';
 
 interface UserSettingsProps {
@@ -355,6 +356,7 @@ const UserSettings: React.FC<UserSettingsProps> = ({ user, onUpdate }) => {
                      <div><label className={labelClass}>Operational Name</label><input required className={inputClass} value={profileData.name} onChange={e => setProfileData({...profileData, name: e.target.value})} /></div>
                      <div><label className={labelClass}>System ID (Email)</label><input disabled className={`${inputClass} opacity-50 cursor-not-allowed`} value={profileData.email} /></div>
                   </div>
+                  <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_CHANGE_PASSWORD))} className="rounded-2xl border-2 border-slate-200 px-5 py-3 text-xs font-black text-[#17324d] hover:border-[#C2A378] dark:border-white/10 dark:text-white">🔑 {isAr ? 'تغيير كلمة المرور' : 'Change password'}</button>
                   <div><label className={labelClass}>Bio</label><textarea className={`${inputClass} h-24 pt-3`} value={profileData.bio} onChange={e => setProfileData({...profileData, bio: e.target.value})} /></div>
                </div>
                <div className="space-y-4">
