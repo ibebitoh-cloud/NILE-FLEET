@@ -5,6 +5,8 @@ import Layout from './components/Layout';
 import { User, UserRole } from './types';
 import { db } from './services/supabaseDb';
 import { supabase } from './services/supabaseClient';
+import ChangePassword, { OPEN_CHANGE_PASSWORD } from './components/ChangePassword';
+import { checkPassword } from './services/passwordPolicy';
 import { loginWithPassword, logout as supabaseLogout, getCurrentSessionUser } from './services/authService';
 import { discoveryQueue, registerDynamicTranslations, translateUiText } from './translations';
 import { translateBusinessEntities, getSafeApiKey } from './services/aiService';
@@ -138,6 +140,13 @@ const App: React.FC = () => {
   const [authChecked, setAuthChecked] = useState(false);
   const [appDataReady, setAppDataReady] = useState(false);
   const loggingInRef = useRef(false);
+  const [passwordDialog, setPasswordDialog] = useState<null | 'open' | 'weak'>(null);
+  useEffect(() => {
+    const open = () => setPasswordDialog('open');
+    window.addEventListener(OPEN_CHANGE_PASSWORD, open);
+    return () => window.removeEventListener(OPEN_CHANGE_PASSWORD, open);
+  }, []);
+  const closePasswordDialog = useCallback(() => setPasswordDialog(null), []);
   const restoreRememberedScreenRef = useRef(false);
   // Signed-in users can open the public homepage without signing out. Kept in
   // sessionStorage so a refresh (or coming back from #transport) stays there.
@@ -652,11 +661,13 @@ const App: React.FC = () => {
       const result = await loginWithPassword(email.trim(), pass);
       if (result.user) {
         const u = result.user;
+        const weakPassword = checkPassword(pass, u.email).length > 0;
         setWelcomeUserName(u.name || '');
         await db.loadAll().catch(err => console.error('Failed to load data after login:', err));
         return () => {
           loggingInRef.current = false;
           setUser(u);
+          setPasswordDialog(weakPassword ? 'weak' : null);
           // The auth listener is paused during sign-in, so mark data ready here;
           // otherwise the app stays on the "loading system data" screen.
           setAppDataReady(true);
@@ -698,6 +709,7 @@ const App: React.FC = () => {
     await supabaseLogout();
     await db.resetSessionCache();
     setUser(null);
+    setPasswordDialog(null);
     setWelcomeUserName('');
     setShowCompanyHome(true);
     viewingHomeRef.current = false;
@@ -892,6 +904,7 @@ const App: React.FC = () => {
             ))}
           </Suspense>
         </Layout>
+        {passwordDialog && <ChangePassword client={supabase} email={user.email} lang={lang} weak={passwordDialog === 'weak'} onClose={closePasswordDialog} />}
       </ThemeContext>
     </LanguageContext>
   );

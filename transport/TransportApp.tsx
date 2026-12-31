@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DaliLoader from '../components/DaliLoader';
 import DaliSignature from '../components/DaliSignature';
+import ChangePassword from '../components/ChangePassword';
+import { checkPassword } from '../services/passwordPolicy';
+import { transportDb } from './transportClient';
 import * as api from './api';
 import { STRINGS, Lang, Strings } from './i18n';
 import { PRICE_KEYS, PRICE_LABELS, PriceKey, Rate, RateDraft, TransportUser, emptyDraft } from './types';
@@ -40,6 +43,8 @@ const TransportApp: React.FC = () => {
   const [user, setUser] = useState<TransportUser | null>(null);
   const [welcomeAfterSignIn, setWelcomeAfterSignIn] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [passwordDialog, setPasswordDialog] = useState<null | 'open' | 'weak'>(null);
+  const closePasswordDialog = useCallback(() => setPasswordDialog(null), []);
   const t = STRINGS[lang];
   const setLang = (l: Lang) => { setLangState(l); try { localStorage.setItem('nf_transport_lang', l); } catch {} };
 
@@ -53,8 +58,9 @@ const TransportApp: React.FC = () => {
       {/* Dense table rows: skip the global 44px touch-target minimum inside cells. */}
       <style>{'.nf-transport td button,.nf-transport td input,.nf-transport th button,.nf-transport th input{min-height:0}'}</style>
       {user
-        ? <Shell t={t} lang={lang} setLang={setLang} user={user} welcomeAfterSignIn={welcomeAfterSignIn} onWelcomeSelect={() => setWelcomeAfterSignIn(false)} onLogout={async () => { await api.signOut(); setUser(null); setWelcomeAfterSignIn(false); }} />
-        : <LoginView t={t} lang={lang} setLang={setLang} onSignedIn={(u) => { setWelcomeAfterSignIn(true); setUser(u); }} />}
+        ? <Shell t={t} lang={lang} setLang={setLang} user={user} welcomeAfterSignIn={welcomeAfterSignIn} onWelcomeSelect={() => setWelcomeAfterSignIn(false)} onChangePassword={() => setPasswordDialog('open')} onLogout={async () => { await api.signOut(); setPasswordDialog(null); setUser(null); setWelcomeAfterSignIn(false); }} />
+        : <LoginView t={t} lang={lang} setLang={setLang} onSignedIn={(u, weak) => { setWelcomeAfterSignIn(true); setUser(u); if (weak) setPasswordDialog('weak'); }} />}
+      {user && passwordDialog && <ChangePassword client={transportDb} email={user.email} lang={lang} weak={passwordDialog === 'weak'} onClose={closePasswordDialog} />}
     </div>
   );
 };
@@ -69,7 +75,7 @@ const LangToggle: React.FC<{ lang: Lang; setLang: (l: Lang) => void; dark?: bool
   </button>
 );
 
-const LoginView: React.FC<{ t: Strings; lang: Lang; setLang: (l: Lang) => void; onSignedIn: (u: TransportUser) => void }> = ({ t, lang, setLang, onSignedIn }) => {
+const LoginView: React.FC<{ t: Strings; lang: Lang; setLang: (l: Lang) => void; onSignedIn: (u: TransportUser, weakPassword: boolean) => void }> = ({ t, lang, setLang, onSignedIn }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,7 +86,7 @@ const LoginView: React.FC<{ t: Strings; lang: Lang; setLang: (l: Lang) => void; 
     setBusy(true); setError('');
     const res = await api.signIn(email, password);
     setBusy(false);
-    if (res.user) onSignedIn(res.user);
+    if (res.user) onSignedIn(res.user, checkPassword(password, res.user.email).length > 0);
     else setError(res.error === 'NO_ACCESS' ? t.noAccess : /invalid/i.test(res.error || '') ? t.badLogin : res.error || t.badLogin);
   };
 
@@ -169,7 +175,7 @@ const LoginView: React.FC<{ t: Strings; lang: Lang; setLang: (l: Lang) => void; 
 
 /* =============================== Shell =============================== */
 
-const Shell: React.FC<{ t: Strings; lang: Lang; setLang: (l: Lang) => void; user: TransportUser; welcomeAfterSignIn: boolean; onWelcomeSelect: () => void; onLogout: () => void }> = ({ t, lang, setLang, user, welcomeAfterSignIn, onWelcomeSelect, onLogout }) => {
+const Shell: React.FC<{ t: Strings; lang: Lang; setLang: (l: Lang) => void; user: TransportUser; welcomeAfterSignIn: boolean; onWelcomeSelect: () => void; onChangePassword: () => void; onLogout: () => void }> = ({ t, lang, setLang, user, welcomeAfterSignIn, onWelcomeSelect, onChangePassword, onLogout }) => {
   const [tab, setTab] = useState<Tab>(() => {
     try { const v = localStorage.getItem('nf_transport_tab'); return (v === 'overview' || v === 'customers' || v === 'dests' || v === 'ports') ? v : 'rates'; } catch { return 'rates'; }
   });
@@ -246,6 +252,7 @@ const Shell: React.FC<{ t: Strings; lang: Lang; setLang: (l: Lang) => void; user
               {isAdmin ? t.admin : fuelOnly ? t.fuelEditor : `${t.viewer} · ${t.readOnly}`}
             </span>
             <LangToggle lang={lang} setLang={setLang} dark />
+            <button onClick={onChangePassword} aria-label={lang === 'ar' ? 'تغيير كلمة المرور' : 'Change password'} className="rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-black text-white/80 hover:bg-white/10">🔑<span className="hidden sm:inline"> {t.changePassword}</span></button>
             <button onClick={onLogout} className="rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-black text-white/80 hover:border-red-300 hover:text-red-200">{t.logout}</button>
           </div>
         </div>

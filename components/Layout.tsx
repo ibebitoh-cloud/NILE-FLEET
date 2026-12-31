@@ -13,6 +13,7 @@ import { useDaliSpeech } from './useDaliSpeech';
 import { getDaliAlerts } from '../services/daliAlerts';
 import type { DaliAlert } from '../services/daliAlerts';
 import { daliAlertScopeForUser, daliSuggestionsForUser, daliUserFocusLine } from '../services/daliUserContext';
+import { OPEN_CHANGE_PASSWORD } from './ChangePassword';
 import { getDaliRecentMemory, getDaliConversationMemory, saveDaliConversationMessage, getDaliChatSessions, archiveDaliConversation } from '../services/daliMemory';
 import { searchDaliKnowledge } from '../services/daliKnowledge';
 import { getTerminology } from '../services/daliTerminology';
@@ -1922,6 +1923,7 @@ I’ll search with you. 🤖`;
             {!isSidebarCollapsed && <div className="flex-1 min-w-0 text-start leading-tight"><p className={`text-[8px] font-black ${textSecondary} uppercase`}>{user.role}</p><p className={`text-[10px] font-bold ${textPrimary} truncate uppercase`}>{user.name}</p></div>}
           </div>
           <button onClick={onGoHome} title={isAr ? 'الصفحة الرئيسية — بدون تسجيل خروج' : 'Home page — stay signed in'} className={`mb-2 w-full px-3 py-2 rounded-lg text-[9px] font-black transition-all border uppercase tracking-widest ${isDark ? 'bg-[#C2A378]/10 hover:bg-[#C2A378] hover:text-[#05070a] text-[#e3c99f] border-[#C2A378]/40' : 'bg-[#C2A378]/10 hover:bg-[#C2A378] hover:text-white text-[#6f5428] border-[#C2A378]/40'}`}>{isSidebarCollapsed ? '⌂' : (isAr ? 'الصفحة الرئيسية' : 'HOME PAGE')}</button>
+          <button onClick={() => window.dispatchEvent(new Event(OPEN_CHANGE_PASSWORD))} title={isAr ? 'تغيير كلمة المرور' : 'Change password'} className={`mb-2 w-full px-3 py-2 rounded-lg text-[9px] font-black transition-all border uppercase tracking-widest ${isDark ? 'text-slate-200 border-white/15 hover:bg-white/10' : 'text-slate-600 border-slate-200 hover:bg-slate-100'}`}>{isSidebarCollapsed ? '🔑' : (isAr ? 'تغيير كلمة المرور' : 'CHANGE PASSWORD')}</button>
           <button onClick={onLogout} className={`w-full px-3 py-2 rounded-lg text-[9px] font-black transition-all border uppercase tracking-widest ${isDark ? 'bg-rose-900/20 hover:bg-rose-600 text-rose-100 border-rose-900/50' : 'bg-rose-50 hover:bg-rose-600 text-rose-500 border-rose-100'}`}>{isSidebarCollapsed ? 'OUT' : t.signOut}</button>
         </div>
       </aside>
@@ -2023,6 +2025,13 @@ I’ll search with you. 🤖`;
              >
                 <span>⌂</span>
                 {isAr ? 'الصفحة الرئيسية' : 'HOME PAGE'}
+             </button>
+             <button
+              onClick={() => { setIsMobileMenuOpen(false); window.dispatchEvent(new Event(OPEN_CHANGE_PASSWORD)); }}
+              className="mb-3 w-full py-5 rounded-2xl border border-slate-400/50 text-slate-400 font-black uppercase text-xs tracking-widest active:scale-95 transition-all flex items-center justify-center gap-3"
+             >
+                <span>🔑</span>
+                {isAr ? 'تغيير كلمة المرور' : 'CHANGE PASSWORD'}
              </button>
              <button 
               onClick={onLogout} 

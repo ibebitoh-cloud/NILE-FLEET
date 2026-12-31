@@ -7,8 +7,8 @@ import { createClient } from '@supabase/supabase-js';
 const fallbackUrl = import.meta.env.PROD ? 'https://mlxsafyubdsssugyiarx.supabase.co' : undefined;
 const fallbackKey = import.meta.env.PROD ? 'sb_publishable_A6Mc79suLAirBb1mo3L_Vg_NnUXiB1F' : undefined;
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || fallbackUrl;
-const supabasePublishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)
+export const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || fallbackUrl;
+export const supabasePublishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)
   || (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)
   || fallbackKey;
 

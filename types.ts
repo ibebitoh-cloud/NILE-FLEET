@@ -176,7 +176,6 @@ export interface User {
   apiKeys?: string[];
   revoked?: boolean;
   lastRotationDate?: string;
-  passwordHistory?: string[];
   mfaEnabled?: boolean;
   allowedScreens?: string[];
   permissions?: UserPermissions;
