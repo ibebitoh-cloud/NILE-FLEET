@@ -28,6 +28,10 @@ const TRANSPORT_ACTIONS = { transportAsk: ['ADMIN', 'VIEWER'], transportAction: 
 const MAX_HISTORY_TURNS = 20;
 const MAX_HISTORY_CHARS = 1500;
 
+// Largest request accepted, in characters.
+const MAX_TEXT_PAYLOAD = 400_000;
+const MAX_IMAGE_PAYLOAD = 20_000_000;
+
 // Keep only well-formed user/assistant turns, newest last, trimmed to a safe size.
 // Turns must alternate, so consecutive turns from the same role are merged.
 function sanitizeHistory(history) {
@@ -108,7 +112,12 @@ export async function onRequestPost(context) {
     return json({ error: 'Invalid JSON body' }, 400);
   }
 
-  const { action, payload } = body;
+  const { action, payload } = body || {};
+  // Only photos may be large; everything else is text and must stay small, so one
+  // account cannot burn the daily AI allowance with huge requests.
+  const size = JSON.stringify(payload ?? null).length;
+  const maxSize = ['scanImageForContainer', 'parseInvoiceDocument'].includes(action) ? MAX_IMAGE_PAYLOAD : MAX_TEXT_PAYLOAD;
+  if (size > maxSize) return json({ error: 'Request is too large' }, 413);
 
   const isCreator = String(authenticatedUser.email || '').trim().toLowerCase() === CREATOR_EMAIL;
   if (TRANSPORT_ACTIONS[action]) {
@@ -129,11 +138,11 @@ export async function onRequestPost(context) {
     switch (action) {
       case 'translateBusinessEntities': {
         const { names } = payload;
-        if (!names || names.length === 0) return json({});
+        if (!Array.isArray(names) || names.length === 0) return json({});
         const result = await runTextModel(env, {
           messages: [
             { role: 'system', content: 'You translate logistics business entity names (trucking companies, shippers, clients) into professional Arabic. Respond with ONLY a raw JSON object — no markdown, no code fences, no commentary — where each key is the original name and each value is its Arabic translation.' },
-            { role: 'user', content: `Names: ${names.join(', ')}` },
+            { role: 'user', content: `Names: ${names.slice(0, 200).map(n => String(n).slice(0, 120)).join(', ')}` },
           ],
           max_tokens: 1500,
           temperature: 0.2,
@@ -342,7 +351,6 @@ customer = billed customer. bookingNo = booking or invoice reference. One item p
     console.error('NILE AI proxy error', err);
     return json({
       error: 'AI request failed',
-      detail: err?.message || String(err),
       model: TEXT_MODEL,
       fallbackModel: TEXT_FALLBACK_MODEL,
     }, 500);

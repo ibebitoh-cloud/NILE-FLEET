@@ -17,9 +17,10 @@ const showFatalError = (error: unknown, title = 'NILE FLEET CORE ERROR') => {
       <h1 style="color:#17324d;margin:0 0 12px;font-size:22px">NILE FLEET</h1>
       <p style="margin:0 0 16px;color:#526170">The application could not start.</p>
       <pre style="background:#f7f9fb;border:1px solid #e3e8ee;color:#17212b;padding:16px;border-radius:10px;font-size:12px;max-width:90%;overflow:auto;white-space:pre-wrap;text-align:left">${message.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</pre>
-      <button onclick="window.location.reload()" style="margin-top:18px;padding:11px 20px;background:#17324d;border:0;border-radius:7px;cursor:pointer;font-weight:800;color:#ffffff">RELOAD SYSTEM</button>
+      <button id="nf-reload" style="margin-top:18px;padding:11px 20px;background:#17324d;border:0;border-radius:7px;cursor:pointer;font-weight:800;color:#ffffff">RELOAD SYSTEM</button>
     </div>
   `;
+  document.getElementById('nf-reload')?.addEventListener('click', () => window.location.reload());
 };
 
 window.addEventListener('error', event => {
